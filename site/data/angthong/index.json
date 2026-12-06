@@ -5613,7 +5613,7 @@
    "scope": "TH",
    "kind": "level",
    "file": "dspm_2570_country_TH.json",
-   "asOf": "2569-12-05T07:27",
+   "asOf": "2569-12-05T11:12",
    "source": "api"
   },
   {
@@ -5623,7 +5623,7 @@
    "scope": "4",
    "kind": "level",
    "file": "dspm_2570_region_4.json",
-   "asOf": "2569-12-05T07:27",
+   "asOf": "2569-12-05T11:12",
    "source": "api"
   },
   {
