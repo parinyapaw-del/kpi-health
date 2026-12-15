@@ -1,0 +1,22 @@
+name: Check aggregate DSPM counts
+on:
+  push:
+    branches: [fix/dspm-count-20261215]
+permissions: {}
+jobs:
+  counts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - shell: python
+        run: |
+          import json, urllib.request, collections
+          for year in ['2570','2569']:
+              payload = dict(tableName='s_childdev_specialpp', year=year, province='17', type='json', limit=20000)
+              req = urllib.request.Request('https://opendata.moph.go.th/api/report_data', json.dumps(payload).encode(), {'Content-Type':'application/json'})
+              with urllib.request.urlopen(req, timeout=140) as f:
+                  d = json.load(f)
+              rows = d['data']
+              keys = collections.Counter((r['areacode'],r['hospcode'],r['monthly']) for r in rows)
+              print(year,'total',d['total'],'rows',len(rows),'keys',len(keys),'unique',len({json.dumps(r,sort_keys=True) for r in rows}),flush=True)
+              print('different fields',sorted({k for r in rows if keys[(r['areacode'],r['hospcode'],r['monthly'])]>1 for k in r if any(s.get(k)!=r[k] for s in rows if (s['areacode'],s['hospcode'],s['monthly'])==(r['areacode'],r['hospcode'],r['monthly']))})[:15])
