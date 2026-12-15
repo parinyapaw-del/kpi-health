@@ -1,0 +1,23 @@
+name: Verify DSPM against live aggregates
+on:
+  push:
+    branches: [verify/dspm-20261215]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r scripts/requirements.txt
+      - run: python -m unittest discover -s tests
+      - shell: python
+        run: |
+          from scripts.indicators import dspm
+          for year in (2569,2570):
+              result = dspm.fetch_cache(year,'17',True)
+              print(year,result['rawRowCount'],result['rowCount'])
