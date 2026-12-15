@@ -200,8 +200,24 @@ def load_cache(year: int, province: str):
     return c
 
 
-def fetch_provinces(year: int, provinces: list[str], refresh: bool, log=print) -> list[str]:
-    """Fetch (or rebuild from raw) the caches of `provinces`; returns provinces the API answered with 0 rows."""
+def kept_fetched_at(year: int, province: str):
+    """fetchedAt of the data a province keeps when its refresh fails: its cache (committed for the drill provinces),
+    else its row of the committed national summary; None when there is no previous data at all."""
+    c = load_cache(year, province)
+    if c is not None:
+        return c["fetchedAt"]
+    summ = load_summary(year)
+    if summ is not None and province in summ["provinces"]:
+        return summ["fetchedAt"]
+    return None
+
+
+def fetch_provinces(year: int, provinces: list[str], refresh: bool, log=print, stale: list | None = None) -> list[str]:
+    """Fetch (or rebuild from raw) the caches of `provinces`; returns provinces the API answered with 0 rows.
+    stale (a list): a province whose rows still differ from the API total after the refetches
+    (moph_api.IncompleteResult) keeps its previous data and is appended as {"year", "province", "reason",
+    "keptFetchedAt"} instead of failing the whole run - only when previous data exists (else the error is raised).
+    stale=None: every fetch error is raised."""
     empty = []
     for i, p in enumerate(provinces, 1):
         if not refresh and cache_path(year, p).exists():
@@ -216,6 +232,14 @@ def fetch_provinces(year: int, provinces: list[str], refresh: bool, log=print) -
         except moph_api.EmptyResult:
             log(f"    province {p}: API returned 0 rows -> empty")
             empty.append(p)
+        except moph_api.IncompleteResult as e:
+            kept = kept_fetched_at(year, p) if stale is not None else None
+            if kept is None:
+                if stale is None:
+                    raise
+                raise moph_api.IncompleteResult(f"{e}; province {p} has no previous data to keep") from None
+            log(f"    STALE province {p}: incomplete API data - previous data kept (fetchedAt {kept})")
+            stale.append({"year": year, "province": p, "reason": str(e), "keptFetchedAt": kept})
     return empty
 
 
@@ -226,13 +250,16 @@ def summary_path(year: int) -> Path:
     return ROOT / "data" / "cache" / ID / str(year) / "provinces.json"
 
 
-def fetch_all(year: int, provinces: list[str], refresh: bool, log=print):
+def fetch_all(year: int, provinces: list[str], refresh: bool, log=print, stale: list | None = None):
     """Fetch every province cache (sequential: parallel requests get HTTP 429), then write the summary.
     A province the API answers with 0 rows (Bangkok: not reported to HDC) is recorded as empty, not an error.
+    stale: see fetch_provinces - a stale province keeps its previous row of the summary.
     Returns the summary, or None when EVERY province is empty (the year is not available yet; nothing written).
     Network failures raise moph_api.ApiError."""
-    fetch_provinces(year, provinces, refresh, log=log)
-    return write_summary(year, provinces, log=log)
+    before = len(stale) if stale is not None else 0
+    fetch_provinces(year, provinces, refresh, log=log, stale=stale)
+    return write_summary(year, provinces, log=log,
+                         stale={s["province"]: s["keptFetchedAt"] for s in (stale or [])[before:]})
 
 
 def _province_sums(c: dict, fields: list[str]) -> list[int]:
@@ -240,12 +267,23 @@ def _province_sums(c: dict, fields: list[str]) -> list[int]:
     return [s.get(f, 0) for f in fields]
 
 
-def write_summary(year: int, provinces: list[str], log=print):
-    """National summary from the province caches of `provinces`; None (nothing written) when none has a cache."""
+def write_summary(year: int, provinces: list[str], log=print, stale: dict | None = None):
+    """National summary from the province caches of `provinces`; None (nothing written) when none has a cache.
+    stale = {province: keptFetchedAt}: a stale province without a cache (not a drill province, so its cache is not
+    committed) keeps its row of the previous summary; the summary lists them under "stale"."""
     prov, missing, asofs, fetched, gender = {}, [], [], [], False
     fields = raw_fields()
+    stale = stale or {}
+    prev = load_summary(year) if stale else None
     for p in provinces:
         c = load_cache(year, p)
+        if c is None and p in stale:
+            old = dict(zip(prev["fields"], prev["provinces"][p]))
+            if any(f not in old for f in fields):
+                raise RuntimeError(f"dspm {year}: previous summary row of stale province {p} lacks fields "
+                                   f"{[f for f in fields if f not in old]}")
+            prov[p] = [old[f] for f in fields]
+            continue
         if c is None:
             missing.append(p)
             continue
@@ -260,9 +298,12 @@ def write_summary(year: int, provinces: list[str], log=print):
     payload = {"schema": 1, "indicator": ID, "table": TABLE, "year": year,
                "asOf": max(asofs), "fetchedAt": max(fetched), "genderPopulated": gender,
                "empty": sorted(missing, key=int), "fields": fields, "provinces": prov}
+    if stale:
+        payload["stale"] = dict(sorted(stale.items(), key=lambda kv: int(kv[0])))
     p = summary_path(year)
     p.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    log(f"  summary written {p.relative_to(ROOT)}  ({len(prov)} provinces, empty {payload['empty']})")
+    log(f"  summary written {p.relative_to(ROOT)}  ({len(prov)} provinces, empty {payload['empty']}"
+        f"{', stale ' + str(list(payload['stale'])) if stale else ''})")
     return payload
 
 
@@ -287,6 +328,9 @@ def update_summary(year: int, provinces: list[str], log=print):
         summ["genderPopulated"] = summ.get("genderPopulated", False) or c.get("genderPopulated", False)
         if p in summ["empty"]:
             summ["empty"].remove(p)
+        summ.get("stale", {}).pop(p, None)      # refreshed now -> no longer stale
+    if "stale" in summ and not summ["stale"]:
+        del summ["stale"]
     summ["provinces"] = dict(sorted(summ["provinces"].items(), key=lambda kv: int(kv[0])))
     summary_path(year).write_text(json.dumps(summ, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     log(f"  summary patched {summary_path(year).relative_to(ROOT)}  (provinces {provinces}, changed {changed})")

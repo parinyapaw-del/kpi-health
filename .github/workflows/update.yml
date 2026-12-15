@@ -2,8 +2,10 @@
 # ทุกวันเสาร์ 07:17 ICT (ย้ายจากจันทร์ 2026-10-26) (= 00:17 UTC — เลี่ยงนาที 00:00 ที่ cron ทั่วโลกยิงพร้อมกันและโควตา API ถูกใช้หมด) รอบเดียว national เสมอ:
 #   DSPM 8 จังหวัดเขต 4 + Coverage ทั้งประเทศ ของ currentYear และปีก่อนหน้า (ปีเก่ากว่านั้นใช้ cache ที่ commit ไว้ ไม่ดึงซ้ำ)
 #   + DSPM ทั้ง 77 จังหวัดของ currentYear (ระดับประเทศ/เขต) ~100 นาที
-# วันอาทิตย์ 07:17 ICT = รอบซ่อม: รันเหมือนวันเสาร์เฉพาะเมื่อรอบ schedule ล่าสุดก่อนหน้าไม่สำเร็จ (ล้ม/หมดเวลา) มิฉะนั้นข้าม (job update ไม่รัน ไม่ยิง API)
+# วันอาทิตย์ 07:17 ICT = รอบซ่อม: รันเหมือนวันเสาร์เฉพาะเมื่อรอบ schedule ล่าสุดก่อนหน้าไม่สำเร็จ (ล้ม/หมดเวลา) หรือผ่านบางส่วน (partial) มิฉะนั้นข้าม (job update ไม่รัน ไม่ยิง API)
 # ผ่าน -> commit "data: auto-update <วันที่>" + push (Cloudflare Pages deploy เอง) · ล้ม/หมดเวลา -> ไม่ commit + เปิด/คอมเมนต์ GitHub Issue
+# ผ่านบางส่วน (partial): จังหวัดที่ API ส่งแถวไม่ครบ total แม้ดึงซ้ำแล้ว (ไม่เกิน MAX_STALE=3 จังหวัด/ปี และมีข้อมูลชุดก่อน)
+#   คงข้อมูลชุดก่อนของจังหวัดนั้น (pipeline_status.json "stale") -> commit จังหวัดอื่นตามปกติ ("(partial)") + คอมเมนต์ Issue ว่าจังหวัดไหนยังเป็นข้อมูลเก่า
 #
 # ปีงบใหม่ (spec §7.3, sites/angthong.json "autoYear": true):
 #   1. ทุกรอบ kpi.py probe API หาปี max(years)+1 (ไม่แก้ config)
@@ -60,7 +62,15 @@ jobs:
               # รอบซ่อมวันอาทิตย์: ดูผลรอบ schedule ล่าสุดที่จบแล้ว (ปกติ = รอบเสาร์) — สำเร็จ = ข้ามรอบนี้
               LAST=$(gh run list --workflow update.yml --event schedule --status completed --limit 1 --json conclusion --jq '.[0].conclusion // "none"' 2>/dev/null || echo unknown)
               echo "รอบ schedule ล่าสุด: $LAST"
-              if [ "$LAST" = "success" ]; then SKIP=true; fi
+              # รอบเสาร์ผ่านแบบ partial (commit ล่าสุดของ main ลงท้าย "(partial)") -> ไม่ข้าม ดึงจังหวัดที่ค้างใหม่
+              HEAD_MSG=$(gh api "repos/$GH_REPO/commits/${{ github.ref_name }}" --jq '.commit.message' 2>/dev/null | head -n 1 || true)
+              echo "commit ล่าสุด: $HEAD_MSG"
+              if [ "$LAST" = "success" ]; then
+                case "$HEAD_MSG" in
+                  "data: auto-update "*"(partial)") echo "รอบล่าสุดผ่านบางส่วน -> รันรอบซ่อม" ;;
+                  *) SKIP=true ;;
+                esac
+              fi
             fi
           fi
           if [ "${{ inputs.national }}" = "true" ]; then N=true; fi
@@ -114,7 +124,8 @@ jobs:
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "data: auto-update ${{ needs.plan.outputs.today }}${{ needs.plan.outputs.national == 'true' && ' (national)' || '' }}${{ inputs.year && format(' ปีงบ {0}', inputs.year) || '' }}"
+            PARTIAL=$(python3 -c "import json; s=json.load(open('data/cache/pipeline_status.json')); print(' (partial)' if s.get('partial') else '')" 2>/dev/null || true)
+            git commit -m "data: auto-update ${{ needs.plan.outputs.today }}${{ needs.plan.outputs.national == 'true' && ' (national)' || '' }}${{ inputs.year && format(' ปีงบ {0}', inputs.year) || '' }}$PARTIAL"
             git push
           fi
 
@@ -160,6 +171,13 @@ jobs:
               BODY=$(printf 'GitHub Actions พบข้อมูลปีงบ %s ใน MOPH Open Data API แล้ว (ดึง DSPM ทั้ง 77 จังหวัดสำเร็จ) และเพิ่มปีนี้ใน `sites/angthong.json` (currentYear = %s)\n\nเป้าหมายที่ใช้อยู่ตอนนี้: %s\n(ปีใหม่ที่ยังไม่มีเป้าจะใช้เป้าของปีก่อนหน้าไปก่อน — Save 2026-10-06)\n\nแก้เป้าหมายได้ 2 ทาง\n1. หน้า `/admin/` → เป้าหมายปี %s (ค่าใน KV ทับค่า repo)\n2. แก้ `sites/angthong.json` → `targets.dspm.%s.value` และ `targets.coverage.%s.value` แล้ว push\n\nปิด Issue นี้เมื่อตรวจเป้าหมายแล้ว' "$Y" "$Y" "${TARGETS:-ยังไม่กำหนด}" "$Y" "$Y" "$Y")
               pipeline_issue all "$TITLE" "$TITLE" "$BODY" skip
             done
+            # ผ่านบางส่วน: จังหวัดที่ยังเป็นข้อมูลชุดก่อน -> คอมเมนต์ Issue "อัปเดตข้อมูลล้มเหลว" ที่เปิดอยู่ (หรือเปิดใหม่)
+            STALE=$(python3 -c "import json; s=json.load(open('data/cache/pipeline_status.json')); print('\n'.join(f\"- ปีงบ {x['year']} จังหวัด {x['province']}: คงข้อมูลชุด fetchedAt {x['keptFetchedAt']} ({x['reason'][:160]})\" for x in s.get('stale') or []))" 2>/dev/null || true)
+            if [ -n "$STALE" ]; then
+              TITLE="อัปเดตข้อมูลล้มเหลว ${{ needs.plan.outputs.today }} (บางจังหวัด)"
+              BODY=$(printf 'Workflow run: %s/%s/actions/runs/%s (ผ่านบางส่วน)\n\ncommit ข้อมูลจังหวัดอื่นแล้ว แต่ MOPH API ส่งแถวไม่ครบ total แม้ดึงซ้ำ จังหวัดต่อไปนี้ยังเป็นข้อมูลชุดก่อน:\n%s\n\nรอบซ่อมวันอาทิตย์ / รอบถัดไปจะดึงใหม่เอง' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$STALE")
+              pipeline_issue open "อัปเดตข้อมูลล้มเหลว" "$TITLE" "$BODY" comment
+            fi
           else
             # ล้มเหลว (failure) หรือถูกยกเลิก/หมดเวลา (cancelled) -> 1 Issue เปิดค้างไว้, รอบต่อไปคอมเมนต์ต่อ
             TITLE="อัปเดตข้อมูลล้มเหลว ${{ needs.plan.outputs.today }}"

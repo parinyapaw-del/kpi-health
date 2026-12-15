@@ -22,7 +22,13 @@ New fiscal year (sites/<site>.json "autoYear": true; spec §7.3):
     summary of Y exists is Y added to "years" (currentYear = Y); a missing target of Y is copied from the previous
     year ("inheritedFrom") and reported as "newYears": [Y] + "inheritedTargets" (workflow -> Issue "กรุณาตรวจเป้าหมาย"). A failed DSPM fetch of Y = hard error, config untouched; no DSPM rows at all = warning.
 
-Exit code: 0 ok · 1 hard verify errors · 2 fetch failed · 3 --fail-test.
+Stale provinces (DSPM): a province whose rows still differ from the API's reported total after the refetches
+(moph_api.IncompleteResult) keeps its previous data (committed cache / previous row of the national summary) and is
+listed in pipeline_status.json "stale" (ok = true, partial = true) so the other provinces are still published; the
+workflow comments the Issue. More than MAX_STALE stale provinces in one year, a stale province without previous data,
+or any other fetch failure (network, Coverage) is still a hard fetch error (exit 2, nothing committed).
+
+Exit code: 0 ok (possibly partial) · 1 hard verify errors · 2 fetch failed · 3 --fail-test.
 Writes data/cache/pipeline_status.json (read by the GitHub Actions workflow).
 """
 from __future__ import annotations
@@ -43,6 +49,7 @@ from scripts.loaders import moph_api                                     # noqa:
 
 STATUS = ROOT / "data" / "cache" / "pipeline_status.json"
 REFRESH_YEARS = 2          # default of sites/<site>.json "refreshYears": currentYear + the year before
+MAX_STALE = 3              # stale DSPM provinces tolerated per year; more = the API is broken -> the run fails
 
 
 def _ensure_lookup():
@@ -110,11 +117,13 @@ def refresh_scope(site, years, national, explicit=()) -> dict[int, str]:
 
 
 # ------------------------------------------------------------------ steps
-def do_fetch(ctx, indicators, plan, refresh, log=print) -> tuple[list[str], list[str]]:
+def do_fetch(ctx, indicators, plan, refresh, log=print, stale: list | None = None) -> tuple[list[str], list[str]]:
     """Fetch every (indicator, year) of `plan` (refresh_scope). Errors are collected per (indicator, year):
     returns (hard, warnings). Hard = a DSPM fetch failure; Coverage with 0 rows (year not published yet) is a
-    warning, any other Coverage failure is hard."""
+    warning, any other Coverage failure is hard. DSPM provinces with incomplete API data are appended to `stale`
+    (they keep their previous data, see dspm.fetch_provinces); more than MAX_STALE of them in one year is hard."""
     hard, warns = [], []
+    stale = [] if stale is None else stale
     drill = ctx["drill_provinces"]
     all_provs = sorted(ctx["prov_region"], key=int)
 
@@ -125,22 +134,23 @@ def do_fetch(ctx, indicators, plan, refresh, log=print) -> tuple[list[str], list
     for ind in indicators:
         for y, mode in sorted(plan.items()):
             log(f"[fetch] {ind} {y} ({mode})")
+            before = len(stale)
             try:
                 if ind == "dspm":
-                    if mode == "national":
-                        if dspm.fetch_all(y, all_provs, refresh, log=log) is None:
-                            warn(f"dspm {y}: no province has data - national summary not written")
-                        continue
                     provs = drill
                     if mode == "cached":
                         provs = [p for p in drill if not dspm.cache_path(y, p).exists()]
                         if not provs:
                             log(f"  closed year: committed caches of {len(drill)} provinces kept (not refetched)")
-                            continue
-                    dspm.fetch_provinces(y, provs, refresh and mode != "cached", log=log)
-                    if dspm.update_summary(y, provs, log=log) is None:
-                        warn(f"dspm {y}: no national summary {dspm.summary_path(y).relative_to(ROOT)} - "
-                             f"country/region levels missing (run kpi.py update --national --year {y})")
+                    if mode == "national":
+                        if dspm.fetch_all(y, all_provs, refresh, log=log, stale=stale) is None:
+                            warn(f"dspm {y}: no province has data - national summary not written")
+                    elif provs:
+                        dspm.fetch_provinces(y, provs, refresh and mode != "cached", log=log, stale=stale)
+                        kept = {s["province"] for s in stale[before:]}
+                        if dspm.update_summary(y, [p for p in provs if p not in kept], log=log) is None:
+                            warn(f"dspm {y}: no national summary {dspm.summary_path(y).relative_to(ROOT)} - "
+                                 f"country/region levels missing (run kpi.py update --national --year {y})")
                 else:
                     if mode == "cached" and coverage.cache_path(y).exists():
                         log("  closed year: committed cache kept (not refetched)")
@@ -155,6 +165,12 @@ def do_fetch(ctx, indicators, plan, refresh, log=print) -> tuple[list[str], list
             except Exception as e:   # noqa: BLE001
                 log(f"  !! fetch failed: {e}")
                 hard.append(f"fetch {ind} {y}: {e}")
+            now = [s["province"] for s in stale[before:]]
+            if len(now) > MAX_STALE:
+                msg = (f"fetch {ind} {y}: {len(now)} provinces with incomplete API data {now} "
+                       f"(more than {MAX_STALE}) - API unstable, run failed")
+                log(f"  !! {msg}")
+                hard.append(msg)
     return hard, warns
 
 
@@ -314,12 +330,13 @@ def main(argv=None):
     fetch_warnings: list[str] = []
     plan: dict = {}
     available: list[int] = []        # new years whose DSPM national summary was written by this run
+    stale: list[dict] = []           # DSPM provinces that kept their previous data (incomplete API data)
 
     def status(ok, **kw):
         write_status(command=a.command, ok=ok, years=years, newYears=new_years, pendingYears=pending,
                      inheritedTargets=inherited_targets,
                      national=a.national, fetchPlan={str(y): m for y, m in plan.items()},
-                     fetchWarnings=fetch_warnings, **kw)
+                     fetchWarnings=fetch_warnings, partial=bool(stale), stale=stale, **kw)
 
     try:
         if fetching:
@@ -327,7 +344,7 @@ def main(argv=None):
             # (their weekly national refresh waits for the next Saturday) so one job stays inside timeout-minutes
             plan = refresh_scope(site, [y for y in (explicit or years) if y not in new_targets],
                                  a.national and not new_targets, explicit)
-            h, w = do_fetch(ctx, inds, plan, a.refresh)
+            h, w = do_fetch(ctx, inds, plan, a.refresh, stale=stale)
             hard += h
             fetch_warnings += w
             for y in new_targets:
@@ -368,6 +385,9 @@ def main(argv=None):
         return 1
     for w in fetch_warnings:
         print(f"  fetch warning: {w}")
+    for st in stale:
+        print(f"  STALE dspm {st['year']} province {st['province']}: previous data kept "
+              f"(fetchedAt {st['keptFetchedAt']}) - {st['reason'][:120]}")
     print(f"[done] {a.command}: {len(hard)} hard error(s), {len(fetch_warnings)} fetch warning(s) "
           f"in {time.time() - t0:.1f}s")
     status(not hard, hardErrors=hard[:50], warnings=len(rep.warnings) if rep else None,
