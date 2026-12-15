@@ -8,6 +8,8 @@
   (THROTTLE_BACKOFF) and each wait is at least `x-ratelimit-reset` + 1 s so a fresh window has opened.
 - 0 rows -> EmptyResult (subclass of ApiError): callers treat it as 'not available yet', not as an outage
 - default server limit is 1000 -> we send limit=20000 and loop over `offset` until `total` is reached
+- rows received != reported total (unstable API data): the whole fetch is repeated after MISMATCH_RETRY, then
+  IncompleteResult (subclass of ApiError) - nothing is cached, so the previous cache of that scope stays untouched
 - raw responses are cached in data/raw_api/<table>/<year>/<provcode|all>.json (gitignored) and
   reused on later runs unless refresh=True
 """
@@ -26,6 +28,7 @@ LIMIT = 20000
 TIMEOUT = 120
 BACKOFF = (5, 15, 45)
 THROTTLE_BACKOFF = (61, 61, 61, 61, 61)  # HTTP 429 only: wait out the 60 s window, up to 6 attempts (~5 min)
+MISMATCH_RETRY = (45, 60)  # whole fetch repeated after these waits when the rows received != the reported total
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = ROOT / "data" / "raw_api"
@@ -37,6 +40,11 @@ class ApiError(RuntimeError):
 
 class EmptyResult(ApiError):
     """The API answered with 0 rows (year / province not available yet) - nothing cached."""
+
+
+class IncompleteResult(ApiError):
+    """The rows received still differ from the API's reported total after MISMATCH_RETRY refetches (unstable API data,
+    e.g. Rayong 2570 on 2026-12-15: 4381 rows, total 4393) - nothing cached; the previous cache stays as it was."""
 
 
 class Retry(Exception):
@@ -159,19 +167,27 @@ def get_raw(table: str, year: int, province: str | None = None, refresh: bool = 
     body = {"tableName": table, "year": str(year), "type": "json"}
     if province:
         body["province"] = str(province)
-    log(f"  API fetch      {table} year={year} province={province or '-'} ...")
-    t0 = time.time()
-    rows, total, single_page = fetch_rows(body)
-    log(f"    -> {len(rows)} rows (total={total}) in {time.time() - t0:.1f}s")
-    # Sing Buri FY2569/70: total undercounts distinct rows on a single non-full page.
-    reported = total
-    if (table == "s_childdev_specialpp" and province and single_page
-            and 0 < total < len(rows) < LIMIT and _distinct_dspm_rows(rows, province)):
-        log(f"    WARNING: DSPM {province}/{year} reported total={total}, "
-            f"keeping all {len(rows)} distinct rows from one page")
-        total = len(rows)
-    if len(rows) != total:
-        raise ApiError(f"row count {len(rows)} != total {total} for {body}")
+    for attempt in range(len(MISMATCH_RETRY) + 1):
+        log(f"  API fetch      {table} year={year} province={province or '-'} ...")
+        t0 = time.time()
+        rows, total, single_page = fetch_rows(body)
+        log(f"    -> {len(rows)} rows (total={total}) in {time.time() - t0:.1f}s")
+        # Sing Buri FY2569/70: total undercounts distinct rows on a single non-full page.
+        reported = total
+        if (table == "s_childdev_specialpp" and province and single_page
+                and 0 < total < len(rows) < LIMIT and _distinct_dspm_rows(rows, province)):
+            log(f"    WARNING: DSPM {province}/{year} reported total={total}, "
+                f"keeping all {len(rows)} distinct rows from one page")
+            total = len(rows)
+        if len(rows) == total:
+            break
+        if attempt < len(MISMATCH_RETRY):
+            log(f"    ! row count {len(rows)} != total {total}; refetch {attempt + 1}/{len(MISMATCH_RETRY)} "
+                f"in {MISMATCH_RETRY[attempt]}s")
+            time.sleep(MISMATCH_RETRY[attempt])
+    else:
+        raise IncompleteResult(f"row count {len(rows)} != total {total} after {len(MISMATCH_RETRY) + 1} "
+                               f"attempts for {body}")
     if not rows:
         raise EmptyResult(f"API returned 0 rows for {body} (year not available yet?) - nothing cached")
     out = {"table": table, "year": year, "province": province, "total": total,
