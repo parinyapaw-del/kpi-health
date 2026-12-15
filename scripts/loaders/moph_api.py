@@ -101,8 +101,8 @@ def _post(body: dict) -> dict:
         raise ApiError(f"API {e} body={body}") from None
 
 
-def fetch_rows(body: dict) -> tuple[list[dict], int]:
-    """Fetch every row for `body` (offset loop until total reached). Returns (rows, total)."""
+def fetch_rows(body: dict) -> tuple[list[dict], int, bool]:
+    """Fetch every row for `body` (offset loop until total reached). Returns (rows, total, single_page)."""
     rows: list[dict] = []
     offset = 0
     total = None
@@ -113,11 +113,25 @@ def fetch_rows(body: dict) -> tuple[list[dict], int]:
         resp = _post(b)
         data = resp.get("data") or []
         total = int(resp.get("total") or len(data))
+        single_page = offset == 0
         rows.extend(data)
         offset += len(data)
         if not data or offset >= total:
             break
-    return rows, total
+    return rows, total, single_page
+
+
+def _distinct_dspm_rows(rows, province):
+    """Check the village-level key before DSPM rolls up to subdistricts."""
+    keys = set()
+    for row in rows:
+        area, unit, month = (row.get(k) for k in ("areacode", "hospcode", "monthly"))
+        if not (isinstance(area, str) and len(area) == 8 and area.startswith(str(province))
+                and isinstance(unit, str) and len(unit) == 5
+                and isinstance(month, str) and len(month) == 2 and month.isdecimal() and "01" <= month <= "12"):
+            return False
+        keys.add((area, unit, month))
+    return len(keys) == len(rows)
 
 
 def probe(table: str, year: int, province: str | None = None) -> int:
@@ -147,14 +161,23 @@ def get_raw(table: str, year: int, province: str | None = None, refresh: bool = 
         body["province"] = str(province)
     log(f"  API fetch      {table} year={year} province={province or '-'} ...")
     t0 = time.time()
-    rows, total = fetch_rows(body)
+    rows, total, single_page = fetch_rows(body)
     log(f"    -> {len(rows)} rows (total={total}) in {time.time() - t0:.1f}s")
+    # Sing Buri FY2569/70: total undercounts distinct rows on a single non-full page.
+    reported = total
+    if (table == "s_childdev_specialpp" and province and single_page
+            and 0 < total < len(rows) < LIMIT and _distinct_dspm_rows(rows, province)):
+        log(f"    WARNING: DSPM {province}/{year} reported total={total}, "
+            f"keeping all {len(rows)} distinct rows from one page")
+        total = len(rows)
     if len(rows) != total:
         raise ApiError(f"row count {len(rows)} != total {total} for {body}")
     if not rows:
         raise EmptyResult(f"API returned 0 rows for {body} (year not available yet?) - nothing cached")
     out = {"table": table, "year": year, "province": province, "total": total,
            "fetchedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"), "data": rows}
+    if reported != total:
+        out["reportedTotal"] = reported
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     return out
