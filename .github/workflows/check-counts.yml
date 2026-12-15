@@ -19,4 +19,6 @@ jobs:
               rows = d['data']
               keys = collections.Counter((r['areacode'],r['hospcode'],r['monthly']) for r in rows)
               print(year,'total',d['total'],'rows',len(rows),'keys',len(keys),'unique',len({json.dumps(r,sort_keys=True) for r in rows}),flush=True)
-              print('different fields',sorted({k for r in rows if keys[(r['areacode'],r['hospcode'],r['monthly'])]>1 for k in r if any(s.get(k)!=r[k] for s in rows if (s['areacode'],s['hospcode'],s['monthly'])==(r['areacode'],r['hospcode'],r['monthly']))})[:15])
+              print('areas',collections.Counter(str(r['areacode'])[:2] for r in rows),'monthly',collections.Counter(r['monthly'] for r in rows),'dates',collections.Counter(r['date_com'] for r in rows).most_common(4))
+          print('lengths',collections.Counter((len(str(r['areacode'])),len(str(r['hospcode']))) for r in rows))
+          print('fields',sorted(k for k in rows[0] if '_' not in k)[:25])
