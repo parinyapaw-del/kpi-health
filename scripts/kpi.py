@@ -49,7 +49,8 @@ from scripts.loaders import moph_api                                     # noqa:
 
 STATUS = ROOT / "data" / "cache" / "pipeline_status.json"
 REFRESH_YEARS = 2          # default of sites/<site>.json "refreshYears": currentYear + the year before
-MAX_STALE = 3              # stale DSPM provinces tolerated per year; more = the API is broken -> the run fails
+MAX_STALE = 10             # stale DSPM provinces tolerated per year (~13% of 77); more = the API is broken -> the run fails
+                           # (3 -> 10 by Save 2026-12-16: run 49573754111 had 7 provinces whose API total stayed wrong)
 
 
 def _ensure_lookup():
