@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "source": "https://opendata-service.moph.go.th/gis/v1/getgis/hoscode/{hoscode}",
- "fetchedAt": "2026-12-06T08:32:00+00:00",
+ "fetchedAt": "2026-12-16T01:24:29+00:00",
  "units": {
   "00993": {
    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลตลาดขวัญ",
@@ -5299,12 +5299,12 @@
  "missing": {
   "10809": {
    "maxTargetArea": "190402",
-   "target": 5,
+   "target": 7,
    "areas": {
-    "190402": 5
+    "190402": 7
    },
-   "gisError": "GIS registry failed for 10809: GIS lookup 10809 failed after 4 attempts: ConnectTimeout: HTTPSConnectionPool(host='opendata-service.moph.go.th', port=443): Max retries exceeded with url: /gis/v1/getgis/hoscode/10809 (Caused by ConnectTimeoutError(<HTTPSConnection(host='opendata-service.moph.go.th', port=443) at 0x7e8536260a50>, 'Connection to opendata-service.moph.go.th timed out. (connect timeout=15)'))",
-   "gisFailedAt": "2026-12-06T08:32:00+00:00"
+   "gisError": "GIS registry failed for 10809: GIS lookup 10809 failed after 4 attempts: ConnectTimeout: HTTPSConnectionPool(host='opendata-service.moph.go.th', port=443): Max retries exceeded with url: /gis/v1/getgis/hoscode/10809 (Caused by ConnectTimeoutError(<HTTPSConnection(host='opendata-service.moph.go.th', port=443) at 0x71ef2fab87d0>, 'Connection to opendata-service.moph.go.th timed out. (connect timeout=15)'))",
+   "gisFailedAt": "2026-12-16T01:24:29+00:00"
   },
   "11168": {
    "maxTargetArea": "120604",
@@ -5316,11 +5316,11 @@
   },
   "11237": {
    "maxTargetArea": "120402",
-   "target": 236,
+   "target": 239,
    "areas": {
-    "120402": 86,
-    "120407": 64,
-    "120408": 86
+    "120402": 87,
+    "120407": 65,
+    "120408": 87
    }
   },
   "11485": {
@@ -5335,9 +5335,9 @@
   },
   "11802": {
    "maxTargetArea": "130601",
-   "target": 26,
+   "target": 19,
    "areas": {
-    "130601": 26
+    "130601": 19
    }
   },
   "13623": {
@@ -5356,37 +5356,37 @@
   },
   "14342": {
    "maxTargetArea": "130101",
-   "target": 456,
+   "target": 313,
    "areas": {
-    "130101": 456
+    "130101": 313
    }
   },
   "14344": {
    "maxTargetArea": "130301",
-   "target": 546,
+   "target": 388,
    "areas": {
-    "130301": 546
+    "130301": 388
    }
   },
   "14345": {
    "maxTargetArea": "130301",
-   "target": 137,
+   "target": 99,
    "areas": {
-    "130301": 137
+    "130301": 99
    }
   },
   "14346": {
    "maxTargetArea": "130601",
-   "target": 123,
+   "target": 91,
    "areas": {
-    "130601": 123
+    "130601": 91
    }
   },
   "14414": {
    "maxTargetArea": "120104",
-   "target": 81,
+   "target": 83,
    "areas": {
-    "120104": 81
+    "120104": 83
    }
   },
   "14416": {
@@ -5401,27 +5401,27 @@
   },
   "14809": {
    "maxTargetArea": "130604",
-   "target": 62,
+   "target": 43,
    "areas": {
-    "130600": 4,
-    "130603": 28,
-    "130604": 30
+    "130600": 2,
+    "130603": 20,
+    "130604": 21
    }
   },
   "14O3F": {
    "maxTargetArea": "150102",
-   "target": 46,
+   "target": 62,
    "areas": {
-    "150102": 36,
-    "150108": 4,
-    "150111": 6
+    "150102": 45,
+    "150108": 8,
+    "150111": 9
    }
   },
   "15228": {
    "maxTargetArea": "130301",
-   "target": 334,
+   "target": 229,
    "areas": {
-    "130301": 334
+    "130301": 229
    }
   },
   "15237": {
@@ -5447,9 +5447,9 @@
   },
   "15244": {
    "maxTargetArea": "120104",
-   "target": 112,
+   "target": 116,
    "areas": {
-    "120104": 112
+    "120104": 116
    }
   },
   "21428": {
@@ -5469,16 +5469,16 @@
   },
   "22425": {
    "maxTargetArea": "160115",
-   "target": 179,
+   "target": 180,
    "areas": {
-    "160115": 179
+    "160115": 180
    }
   },
   "22735": {
    "maxTargetArea": "130301",
-   "target": 58,
+   "target": 39,
    "areas": {
-    "130301": 58
+    "130301": 39
    }
   },
   "22754": {
@@ -5499,16 +5499,16 @@
   },
   "22841": {
    "maxTargetArea": "130303",
-   "target": 30,
+   "target": 20,
    "areas": {
-    "130303": 30
+    "130303": 20
    }
   },
   "22864": {
    "maxTargetArea": "130303",
-   "target": 18,
+   "target": 11,
    "areas": {
-    "130303": 18
+    "130303": 11
    }
   },
   "22868": {
@@ -5520,9 +5520,9 @@
   },
   "22971": {
    "maxTargetArea": "120604",
-   "target": 93,
+   "target": 94,
    "areas": {
-    "120604": 93
+    "120604": 94
    }
   },
   "23218": {
@@ -5534,16 +5534,16 @@
   },
   "23567": {
    "maxTargetArea": "130606",
-   "target": 511,
+   "target": 355,
    "areas": {
-    "130606": 511
+    "130606": 355
    }
   },
   "23763": {
    "maxTargetArea": "120202",
-   "target": 169,
+   "target": 170,
    "areas": {
-    "120202": 169
+    "120202": 170
    }
   },
   "23764": {
@@ -5577,73 +5577,73 @@
   },
   "23917": {
    "maxTargetArea": "120402",
-   "target": 109,
+   "target": 110,
    "areas": {
-    "120402": 109
+    "120402": 110
    }
   },
   "23933": {
    "maxTargetArea": "120105",
-   "target": 142,
+   "target": 141,
    "areas": {
-    "120105": 139,
+    "120105": 138,
     "120407": 3
    }
   },
   "24041": {
    "maxTargetArea": "130201",
-   "target": 338,
+   "target": 231,
    "areas": {
-    "130201": 338
+    "130201": 231
    }
   },
   "24042": {
    "maxTargetArea": "130203",
-   "target": 696,
+   "target": 486,
    "areas": {
-    "130203": 696
+    "130203": 486
    }
   },
   "24053": {
    "maxTargetArea": "120302",
-   "target": 142,
+   "target": 143,
    "areas": {
-    "120302": 142
+    "120302": 143
    }
   },
   "24707": {
    "maxTargetArea": "130206",
-   "target": 302,
+   "target": 215,
    "areas": {
-    "130206": 302
+    "130206": 215
    }
   },
   "24924": {
    "maxTargetArea": "130601",
-   "target": 103,
+   "target": 75,
    "areas": {
-    "130601": 103
+    "130601": 75
    }
   },
   "25052": {
    "maxTargetArea": "130201",
-   "target": 109,
+   "target": 81,
    "areas": {
-    "130201": 109
+    "130201": 81
    }
   },
   "25053": {
    "maxTargetArea": "130201",
-   "target": 22,
+   "target": 15,
    "areas": {
-    "130201": 22
+    "130201": 15
    }
   },
   "28013": {
    "maxTargetArea": "130601",
-   "target": 493,
+   "target": 335,
    "areas": {
-    "130601": 493
+    "130601": 335
    }
   },
   "28866": {
@@ -5655,31 +5655,40 @@
   },
   "31157": {
    "maxTargetArea": "130201",
-   "target": 378,
+   "target": 265,
    "areas": {
-    "130201": 378
+    "130201": 265
    }
+  },
+  "31375": {
+   "maxTargetArea": "170106",
+   "target": 35,
+   "areas": {
+    "170106": 35
+   },
+   "gisError": "GIS registry failed for 31375: GIS lookup 31375 failed after 4 attempts: ConnectTimeout: HTTPSConnectionPool(host='opendata-service.moph.go.th', port=443): Max retries exceeded with url: /gis/v1/getgis/hoscode/31375 (Caused by ConnectTimeoutError(<HTTPSConnection(host='opendata-service.moph.go.th', port=443) at 0x71ef2fe1bed0>, 'Connection to opendata-service.moph.go.th timed out. (connect timeout=15)'))",
+   "gisFailedAt": "2026-12-16T01:24:29+00:00"
   },
   "33160": {
    "maxTargetArea": "131000",
-   "target": 77,
+   "target": 54,
    "areas": {
-    "130602": 14,
-    "131000": 63
+    "130602": 10,
+    "131000": 44
    }
   },
   "40753": {
    "maxTargetArea": "120304",
-   "target": 751,
+   "target": 779,
    "areas": {
-    "120304": 751
+    "120304": 779
    }
   },
   "40855": {
    "maxTargetArea": "130602",
-   "target": 350,
+   "target": 243,
    "areas": {
-    "130602": 350
+    "130602": 243
    }
   },
   "40879": {
@@ -5719,31 +5728,31 @@
   },
   "41306": {
    "maxTargetArea": "130601",
-   "target": 489,
+   "target": 341,
    "areas": {
-    "130601": 489
+    "130601": 341
    }
   },
   "41319": {
    "maxTargetArea": "130111",
-   "target": 1171,
+   "target": 826,
    "areas": {
-    "130111": 1148,
-    "130112": 23
+    "130111": 810,
+    "130112": 16
    }
   },
   "41330": {
    "maxTargetArea": "130201",
-   "target": 411,
+   "target": 291,
    "areas": {
-    "130201": 411
+    "130201": 291
    }
   },
   "41332": {
    "maxTargetArea": "130201",
-   "target": 257,
+   "target": 177,
    "areas": {
-    "130201": 257
+    "130201": 177
    }
   },
   "41358": {
@@ -5755,23 +5764,23 @@
   },
   "41390": {
    "maxTargetArea": "130601",
-   "target": 84,
+   "target": 58,
    "areas": {
-    "130601": 84
+    "130601": 58
    }
   },
   "41425": {
    "maxTargetArea": "130603",
-   "target": 241,
+   "target": 179,
    "areas": {
-    "130603": 241
+    "130603": 179
    }
   },
   "41427": {
    "maxTargetArea": "120302",
-   "target": 153,
+   "target": 152,
    "areas": {
-    "120302": 153
+    "120302": 152
    }
   },
   "41428": {
@@ -5783,29 +5792,29 @@
   },
   "41433": {
    "maxTargetArea": "120102",
-   "target": 165,
+   "target": 168,
    "areas": {
-    "120102": 112,
+    "120102": 115,
     "120103": 11,
     "120104": 42
    }
   },
   "41434": {
    "maxTargetArea": "120109",
-   "target": 398,
+   "target": 400,
    "areas": {
     "120109": 162,
-    "120110": 130,
-    "120607": 106
+    "120110": 131,
+    "120607": 107
    }
   },
   "41435": {
    "maxTargetArea": "120209",
-   "target": 280,
+   "target": 281,
    "areas": {
-    "120206": 36,
-    "120208": 99,
-    "120209": 108,
+    "120206": 37,
+    "120208": 98,
+    "120209": 109,
     "120301": 13,
     "120305": 24
    }
@@ -5819,11 +5828,11 @@
   },
   "41439": {
    "maxTargetArea": "130602",
-   "target": 1266,
+   "target": 853,
    "areas": {
-    "130302": 19,
-    "130601": 384,
-    "130602": 863
+    "130302": 13,
+    "130601": 254,
+    "130602": 586
    }
   },
   "41524": {
@@ -5835,16 +5844,16 @@
   },
   "41604": {
    "maxTargetArea": "130303",
-   "target": 62,
+   "target": 44,
    "areas": {
-    "130303": 62
+    "130303": 44
    }
   },
   "41605": {
    "maxTargetArea": "130304",
-   "target": 213,
+   "target": 150,
    "areas": {
-    "130304": 213
+    "130304": 150
    }
   },
   "41609": {
@@ -5863,9 +5872,9 @@
   },
   "41611": {
    "maxTargetArea": "120603",
-   "target": 287,
+   "target": 288,
    "areas": {
-    "120603": 287
+    "120603": 288
    }
   },
   "41612": {
@@ -5877,9 +5886,9 @@
   },
   "41613": {
    "maxTargetArea": "120103",
-   "target": 88,
+   "target": 87,
    "areas": {
-    "120103": 88
+    "120103": 87
    }
   },
   "41614": {
@@ -5891,9 +5900,9 @@
   },
   "41615": {
    "maxTargetArea": "120108",
-   "target": 95,
+   "target": 96,
    "areas": {
-    "120108": 95
+    "120108": 96
    }
   },
   "41624": {
@@ -5908,9 +5917,9 @@
   },
   "41625": {
    "maxTargetArea": "120107",
-   "target": 55,
+   "target": 52,
    "areas": {
-    "120107": 35,
+    "120107": 32,
     "120108": 10,
     "120203": 2,
     "120303": 8
@@ -5918,23 +5927,23 @@
   },
   "41626": {
    "maxTargetArea": "120408",
-   "target": 389,
+   "target": 383,
    "areas": {
-    "120401": 4,
-    "120408": 385
+    "120401": 5,
+    "120408": 378
    }
   },
   "41627": {
    "maxTargetArea": "120402",
-   "target": 886,
+   "target": 860,
    "areas": {
-    "120402": 467,
+    "120402": 455,
     "120404": 11,
-    "120405": 50,
+    "120405": 47,
     "120406": 12,
-    "120407": 67,
+    "120407": 63,
     "120408": 7,
-    "120501": 223,
+    "120501": 216,
     "120502": 2,
     "120503": 5,
     "120505": 9,
@@ -5944,30 +5953,30 @@
   },
   "41675": {
    "maxTargetArea": "120304",
-   "target": 145,
+   "target": 144,
    "areas": {
-    "120304": 145
+    "120304": 144
    }
   },
   "41709": {
    "maxTargetArea": "130206",
-   "target": 278,
+   "target": 195,
    "areas": {
-    "130205": 11,
-    "130206": 196,
-    "130207": 30,
-    "130303": 17,
+    "130205": 8,
+    "130206": 142,
+    "130207": 19,
+    "130303": 11,
     "130304": 2,
-    "130402": 5,
-    "130603": 17
+    "130402": 2,
+    "130603": 11
    }
   },
   "41798": {
    "maxTargetArea": "130203",
-   "target": 43,
+   "target": 28,
    "areas": {
-    "130202": 14,
-    "130203": 29
+    "130202": 9,
+    "130203": 19
    }
   },
   "41804": {
@@ -5986,33 +5995,33 @@
   },
   "42041": {
    "maxTargetArea": "130203",
-   "target": 805,
+   "target": 566,
    "areas": {
-    "130202": 62,
-    "130203": 743
+    "130202": 42,
+    "130203": 524
    }
   },
   "42239": {
    "maxTargetArea": "130601",
-   "target": 254,
+   "target": 178,
    "areas": {
-    "130114": 77,
-    "130301": 46,
-    "130601": 131
+    "130114": 54,
+    "130301": 32,
+    "130601": 92
    }
   },
   "42288": {
    "maxTargetArea": "140616",
-   "target": 157,
+   "target": 159,
    "areas": {
-    "140616": 157
+    "140616": 159
    }
   },
   "42952": {
    "maxTargetArea": "130602",
-   "target": 410,
+   "target": 282,
    "areas": {
-    "130602": 410
+    "130602": 282
    }
   },
   "77431": {
@@ -6063,9 +6072,9 @@
   },
   "99730": {
    "maxTargetArea": "190402",
-   "target": 320,
+   "target": 318,
    "areas": {
-    "190402": 320
+    "190402": 318
    }
   },
   "99842": {
