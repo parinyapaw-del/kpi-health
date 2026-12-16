@@ -6,10 +6,11 @@
 
 - ไม่มี checkout ของ repo นี้บนเครื่องของ Save แล้ว · งานโค้ดทำใน cloud session (Claude Code on the web / Codex cloud) ที่ clone จาก GitHub
 - เริ่มทุกงานจาก `origin/main` ล่าสุด (bot commit ข้อมูลทุกเสาร์ — ฐานเก่าจะชนกัน) · แตก branch → เปิด PR → Save merge · **ห้าม push ตรง `main`** (มีแค่ workflow `update-data` ที่ commit ข้อมูลเข้า `main` เอง)
+- ชื่อ branch อะไรก็ได้ (เช่น `claude/...` ที่ cloud session ตั้งให้เอง) · ถ้า `gh pr create` ใช้ไม่ได้ใน session ให้เปิด PR ด้วย `gh api repos/parinyapaw-del/kpi-health/pulls -f head=<branch> -f base=main -f title=... -f body=...`
 - อ้างไฟล์ด้วย path ใน repo เสมอ ไม่ใช้ path บนเครื่องใคร
 - ก่อนขอ merge ต้องผ่าน check ใน PR:
-  - `test` ([.github/workflows/test.yml](.github/workflows/test.yml)) = `python3 -m unittest discover -s tests` + `python3 scripts/kpi.py verify --site angthong` (offline, ไม่ยิง API) — รันเองใน session ได้ด้วยคำสั่งเดียวกัน
-  - `Cloudflare Pages` = preview ของ branch นั้น (ลิงก์อยู่ใน check / `https://<branch>.kpi-health.pages.dev`) ใช้ดูหน้าเว็บแทนการเปิด server ในเครื่อง
+  - `test` ([.github/workflows/test.yml](.github/workflows/test.yml)) = `python3 -m unittest discover -s tests` + `python3 scripts/kpi.py verify --site angthong` (offline, ไม่ยิง API) — รันเองใน session ได้ด้วยคำสั่งเดียวกัน · ผ่าน = `0 hard error(s)` + exit 0 · บรรทัด `WARN` จำนวนมาก (API ≠ Excel HDC เพราะ Excel snapshot เก่ากว่าข้อมูล API) **เป็นเรื่องปกติ อย่าพยายามแก้ให้หาย**
+  - `Cloudflare Pages` = preview ของ branch นั้น ใช้ดูหน้าเว็บแทนการเปิด server ในเครื่อง · **ใช้ลิงก์จาก check ใน PR เป็นหลัก** (รูปแบบ `https://<branch>.kpi-health.pages.dev` โดย `/` ในชื่อ branch กลายเป็น `-` และชื่อยาวอาจถูกตัด เช่น `cloud/ready` → `cloud-ready.kpi-health.pages.dev`)
 - ทดสอบ pipeline จริง (ยิง API) ทำผ่าน GitHub → Actions → **update-data** → Run workflow เท่านั้น และไม่บ่อย (ดู §3)
 - ไฟล์ Excel จาก HDC: Save อัปโหลดผ่านหน้า GitHub (Add file → Upload) ลง `data/excel_reference/<dspm|coverage>/<ปี>/<YYYY-MM-DD>/` ใน branch แล้วเปิด PR (กติกาโฟลเดอร์: README §1)
 
@@ -17,6 +18,7 @@
 
 - หน้า project: **Web: kpi-health** — https://app.notion.com/p/40dbea6dc3ac81e99c5edd692c06a8ab (เป้าหมาย การตัดสินใจ สถานะ งานถัดไปอยู่ที่นั่น; repo + commit = หลักฐาน implement)
 - ก่อนเขียน Notion ให้อ่าน AI working agreement: https://www.notion.so/415bea6dc3ac8120a959fcf65de60e09 · log รูปแบบ `YYYY-MM-DD (Claude Code|Codex): …`
+- session ที่ไม่มี Notion connector: ไม่ต้องเขียน Notion — ใส่บรรทัด log ที่ควรลงไว้ท้ายคำอธิบาย PR แล้วบอก Save ให้ลงต่อ (หรือสั่ง AI ที่มี connector)
 
 ## 3. บทเรียนที่ต้องรู้ก่อนแก้
 
