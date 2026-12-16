@@ -12,18 +12,6 @@
         "site"
       ],
       "port": 8787
-    },
-    {
-      "name": "pch",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "8788",
-        "--directory",
-        "../primary-care-health/site"
-      ],
-      "port": 8788
     }
   ]
 }
