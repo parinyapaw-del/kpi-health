@@ -13,7 +13,7 @@ __pycache__/
 # pipeline status written by kpi.py for the Actions workflow
 data/cache/pipeline_status.json
 # DSPM province caches: only the 8 provinces of health region 4 (drill.provinces) + the national summary are committed;
-# the other provinces (written by `kpi.py update --national`) stay local
+# the other provinces (written by `kpi.py update --national`) are not committed and exist only during a run
 data/cache/dspm/*/*.json
 !data/cache/dspm/*/12.json
 !data/cache/dspm/*/13.json
@@ -24,7 +24,7 @@ data/cache/dspm/*/*.json
 !data/cache/dspm/*/19.json
 !data/cache/dspm/*/26.json
 !data/cache/dspm/*/provinces.json
-# Phase 1 years stay local (the web publishes only the years in sites/angthong.json)
+# Phase 1 years are not committed (the web publishes only the years in sites/angthong.json)
 data/cache/dspm/2567/1*.json
 data/cache/dspm/2567/2*.json
 data/cache/dspm/2568/1*.json

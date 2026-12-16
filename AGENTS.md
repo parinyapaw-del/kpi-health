@@ -11,6 +11,7 @@
 - ก่อนขอ merge ต้องผ่าน check ใน PR:
   - `test` ([.github/workflows/test.yml](.github/workflows/test.yml)) = `python3 -m unittest discover -s tests` + `python3 scripts/kpi.py verify --site angthong` (offline, ไม่ยิง API) — รันเองใน session ได้ด้วยคำสั่งเดียวกัน · ผ่าน = `0 hard error(s)` + exit 0 · บรรทัด `WARN` จำนวนมาก (API ≠ Excel HDC เพราะ Excel snapshot เก่ากว่าข้อมูล API) **เป็นเรื่องปกติ อย่าพยายามแก้ให้หาย**
   - `Cloudflare Pages` = preview ของ branch นั้น ใช้ดูหน้าเว็บแทนการเปิด server ในเครื่อง · **ใช้ลิงก์จาก check ใน PR เป็นหลัก** (รูปแบบ `https://<branch>.kpi-health.pages.dev` โดย `/` ในชื่อ branch กลายเป็น `-` และชื่อยาวอาจถูกตัด เช่น `cloud/ready` → `cloud-ready.kpi-health.pages.dev`)
+- ดูหน้าเว็บก่อน push (ใน session): `python3 -m http.server 8787 --directory site` (= config `site` ใน `.claude/launch.json`) แล้วเปิดด้วย Playwright/Chromium ที่มีใน cloud session · หน้าเว็บโหลด Chart.js จาก `cdnjs.cloudflare.com` → network ของ environment ต้องอนุญาต host นี้ (ไม่งั้นขึ้น "โหลด Chart.js ไม่สำเร็จ") · `/api/*` (Pages Functions ใน `functions/`: admin, config, สถิติ) ใช้ไม่ได้ใน server นี้ (404/501 เป็นปกติ) → ทดสอบส่วนนั้นบน preview ของ PR เท่านั้น
 - ทดสอบ pipeline จริง (ยิง API) ทำผ่าน GitHub → Actions → **update-data** → Run workflow เท่านั้น และไม่บ่อย (ดู §3)
 - ไฟล์ Excel จาก HDC: Save อัปโหลดผ่านหน้า GitHub (Add file → Upload) ลง `data/excel_reference/<dspm|coverage>/<ปี>/<YYYY-MM-DD>/` ใน branch แล้วเปิด PR (กติกาโฟลเดอร์: README §1)
 
