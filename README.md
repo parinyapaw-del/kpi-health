@@ -24,7 +24,9 @@ Dashboard ตัวชี้วัดพัฒนาการเด็กปฐ�
 - **ล้มเหลว / หมดเวลา**: ไม่ commit (เว็บคงข้อมูลเดิม) · workflow แดง · step Issue (`if: always()`) เปิด Issue label `pipeline` "อัปเดตข้อมูลล้มเหลว <วันที่>" แนบ log 50 บรรทัด (ถ้ามี Issue เปิดอยู่จะคอมเมนต์ต่อ) ทั้งกรณี failure และ cancelled/timeout · GitHub ส่งอีเมลให้เอง · ปิด Issue เองเมื่ออ่านแล้ว
 - กดรันเองได้ที่ GitHub → Actions → **update-data** → Run workflow (ใช้เมื่ออยากได้ข้อมูลใหม่ก่อนรอบเสาร์ หรือซ่อมรอบที่ล้ม) · input `national` (ติ๊กถ้าต้องการรอบ 77 จังหวัด; ไม่ติ๊ก = 8 จังหวัด + Coverage ~10 นาที) และ `year` (ปี พ.ศ. `25xx` เช่น `2570` — จำกัดการดึงเฉพาะปีนั้น; ปีที่ยังไม่อยู่ใน config + `national` = เพิ่มปีเมื่อดึงสำเร็จ; เว้นว่าง = ตาม config) · ชื่อรอบบน Actions ต่อท้าย "ปีงบ Y" / "(national)"
 
-### ทำเองในเครื่อง
+### รันเอง (cloud session)
+ตั้งแต่ 2026-12-16 repo นี้แก้บน cloud เท่านั้น (ไม่มี checkout บนเครื่อง Save — วิธีทำงานดู [`AGENTS.md`](AGENTS.md)) · คำสั่งด้านล่างรันใน cloud session ที่ clone repo นี้ · การดึงข้อมูลจริงให้สั่ง **update-data** บน Actions แทน (โควตา API ใช้ร่วมกันทั้งประเทศ)
+
 ต้องมี Python 3.13 (python.org) และ package ใน `scripts/requirements.txt` (`requests`, `certifi`, `openpyxl`):
 
 ```bash
@@ -52,10 +54,10 @@ Refresh policy: ปีที่ถูก "refresh" = `refreshYears` ปีล่
 สถานะรอบล่าสุดอยู่ใน `data/cache/pipeline_status.json` (ไม่ commit; ฟิลด์ `ok`, `years`, `newYears`, `pendingYears`, `national`, `fetchPlan` (โหมดของแต่ละปี: national/drill/cached), `fetchWarnings`, `hardErrors`, `warnings`, `filesWritten`, `error`) · exit code: 0 ok · 1 verify hard error · 2 fetch ล้ม · 3 `--fail-test`
 Warning ที่คาดไว้แล้ว: `normal_total ≠ female + male` และ `followed ≠ normal_after + delay_after_total` (ความคลาดของ HDC เอง) · `API != HDC Excel` ของ DSPM ประเทศ/เขต · เขต 13 (กทม.) ไม่มีข้อมูล DSPM · อำเภอรหัส `1310` (ปทุมธานี) ไม่มีในทะเบียน → แถว "ไม่ระบุพื้นที่" · ทะเบียน GIS ล่ม/timeout ระหว่างดึงหน่วยใหม่ → หน่วยนั้นใช้ fallback ชั่วคราว (นับเป็น INFERRED) และยิงซ้ำรอบถัดไปเอง ไม่ทำให้รอบล้ม · Coverage ปีใหม่ API ยังให้ 0 แถว → warning (ไม่ล้ม) · แถว Coverage ที่เสียถูกข้ามและนับเป็น warning
 
-หลังรันผ่านแล้ว:
+หลังรันผ่านแล้ว (commit ลง branch แล้วเปิด PR — ห้าม push ตรง `main`):
 
 ```bash
-git add -A && git commit -m "data: update" && git push
+git switch -c data/manual-update && git add -A && git commit -m "data: update" && git push -u origin HEAD
 ```
 
 ### ใส่เป้าหมาย / เพิ่มปี
@@ -68,13 +70,16 @@ git add -A && git commit -m "data: update" && git push
 
 ## 2. โครงสร้าง repo
 
-โฟลเดอร์ในเครื่อง Save: `~/Projects/kpi-health/` (ย้ายจาก `~/Desktop/Claude/web project/` เมื่อ 2026-10-06 เพราะ Desktop sync กับ iCloud Drive แล้วสร้างไฟล์ซ้ำ `… 2.json`) · repo พี่น้อง `~/Projects/primary-care-health/` ต้องอยู่ข้างกัน (อ้างด้วย `../`)
+ทำงานบน cloud เท่านั้น (ตั้งแต่ 2026-12-16): GitHub `parinyapaw-del/kpi-health` = แหล่งเดียว · ไม่มี checkout บนเครื่อง Save แล้ว (เดิม `~/Projects/kpi-health/`) · แก้ผ่าน branch + PR — check `test` และ preview `Cloudflare Pages` ใน PR ดู [`AGENTS.md`](AGENTS.md) · repo พี่น้อง `parinyapaw-del/primary-care-health` ไม่ต้องอยู่ข้างกัน (§5)
 
 ```
 kpi-health/
 ├── README.md · web_spec_phase2.md · web_spec.md
+├── AGENTS.md · CLAUDE.md               # กติกาสำหรับ AI (ทำงานบน cloud, บทเรียน API/HDC) · CLAUDE.md แค่ import AGENTS.md
 ├── docs/                               # API_NOTES.md · UNIT_LOCATION_HDC_2569.md · units_missing_2569.xlsx (หน่วยนอกทะเบียนรายอำเภอ — จำนวนดู §4)
 ├── .github/workflows/update.yml        # อัปเดตอัตโนมัติ (§1)
+├── .github/workflows/test.yml          # ทุก PR: unit test (tests/) + verify offline
+├── tests/                              # unittest (moph_api, stale provinces)
 ├── functions/api/hit.js · config.js    # Pages Functions: นับผู้ใช้ (D1 `DB`) · config override สาธารณะ (KV `CONFIG`)
 ├── functions/api/admin/*.js            # หน้าผู้ดูแล (Google Sign-In → KV/D1) ดู §3
 ├── functions/_lib/auth.js · http.js · config.js   # ตรวจ token · helper request/response (`readJsonBody` นับ byte UTF-8) · `REPO` + `readSiteOverride` (KV `site`)
@@ -91,7 +96,7 @@ kpi-health/
 │   ├── loaders/moph_api.py · xlsx_hdc.py
 │   ├── indicators/common.py · dspm.py · coverage.py   # plugin ต่อตัวชี้วัด (metadata + ตาราง PCT + สูตร + กฎที่ตั้งหน่วย) · common = helper ร่วม
 │   ├── build_site.py · verify.py · build_lookup.py
-│   ├── tools/                          # งานเครื่องมือครั้งเดียว รันเองในเครื่อง (Actions ไม่รัน): process_logo.py · unit_location_solver.py · units_missing_xlsx.py
+│   ├── tools/                          # งานเครื่องมือครั้งเดียว รันเองใน cloud session (Actions ไม่รัน): process_logo.py · unit_location_solver.py · units_missing_xlsx.py
 │   ├── requirements.txt                # requests · certifi · openpyxl (pipeline + Actions)
 │   └── requirements-dev.txt            # pillow · numpy (เฉพาะ scripts/tools/)
 └── site/                               # Cloudflare output directory
@@ -149,9 +154,9 @@ kpi-health/
 
 ## 5. ความเกี่ยวข้องกับ repo `primary-care-health` (แยกออกไปเมื่อ 2026-09-30)
 
-โค้ด pop/typearea, cache, Excel ที่ export มือ และเอกสารผลตรวจสอบของข้อมูลประชากร HDC / ตัวหารเด็ก 0–5 ปี อยู่ที่ `../primary-care-health/` (เว็บเสริม Primary Care อ่างทอง) — repo นั้น**ไม่อ่าน** `site/data/angthong/*.json` ของ repo นี้แล้ว (เลิกใช้ตัวหาร `denom05`) จึงเปลี่ยนชื่อไฟล์ dataset ได้โดยไม่กระทบ
+โค้ด pop/typearea, cache, Excel ที่ export มือ และเอกสารผลตรวจสอบของข้อมูลประชากร HDC / ตัวหารเด็ก 0–5 ปี อยู่ที่ repo `parinyapaw-del/primary-care-health` (เว็บเสริม Primary Care อ่างทอง) — repo นั้น**ไม่อ่าน** `site/data/angthong/*.json` ของ repo นี้แล้ว (เลิกใช้ตัวหาร `denom05`) จึงเปลี่ยนชื่อไฟล์ dataset ได้โดยไม่กระทบ
 
-สิ่งที่ยังผูกกันคือ**สำเนา**ของไฟล์ต่อไปนี้ — repo นี้เป็น master, อีก repo ซิงก์ด้วย `python3 scripts/sync_from_kpi_health.py` (อ่าน repo นี้อย่างเดียว; `--check` = ตรวจโดยไม่เขียน):
+สิ่งที่ยังผูกกันคือ**สำเนา**ของไฟล์ต่อไปนี้ — repo นี้เป็น master, อีก repo ซิงก์ด้วย `python3 scripts/sync_from_kpi_health.py` (อ่าน repo นี้อย่างเดียว — ไม่มี checkout ข้างกันก็ดึงจาก GitHub `main` ให้เอง; `--check` = ตรวจโดยไม่เขียน):
 - `scripts/loaders/moph_api.py` · `data/lookup/areas.json` → copy ตรง ๆ
 - `data/lookup/units.json` → merge (repo นี้ชนะเมื่อที่ตั้งขัดกัน; เก็บหน่วยที่มีเฉพาะฝั่งโน้น)
 - `scripts/build_lookup.py` → **ไม่ซิงก์** (ฝั่งโน้นเป็น fork, port การแก้ด้วยมือ + `--ack-build-lookup`) — แก้ไฟล์นี้ที่นี่แล้วต้องไปไล่ port เอง

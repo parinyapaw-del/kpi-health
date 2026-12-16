@@ -1,0 +1,33 @@
+# ตรวจทุก pull request ก่อน merge (repo นี้แก้บน cloud เท่านั้น — ไม่มีเครื่องไหนรัน test ให้แล้ว)
+#   1. unit test ใน tests/ (unittest ไม่ต้องลง package เพิ่ม)
+#   2. kpi.py verify แบบ offline จาก data/cache/ ที่ commit ไว้ (~2 วินาที ไม่ยิง MOPH API) — hard error = ล้ม
+# ไม่ยิง API และไม่ commit อะไร · preview เว็บของ branch ดูจาก check "Cloudflare Pages" ใน PR
+name: test
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+      - run: python3 -m pip install -r scripts/requirements.txt
+      - name: unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: verify (offline, from committed cache)
+        run: python3 scripts/kpi.py verify --site angthong
