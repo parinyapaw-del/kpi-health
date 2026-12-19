@@ -90,9 +90,20 @@ def retry(fn, delays=BACKOFF, what="request", log=print, throttle_delays=()):
 
 
 def _post(body: dict) -> dict:
+    attempt = 0
+
     def once():
-        r = requests.post(URL, json=body, timeout=TIMEOUT, verify=certifi.where(),
-                          headers={"Content-Type": "application/json"})
+        nonlocal attempt
+        attempt += 1
+        start = time.monotonic()
+        status = "interrupted"
+        try:
+            r = requests.post(URL, json=body, timeout=TIMEOUT, verify=certifi.where(),
+                              headers={"Content-Type": "application/json"})
+            status = r.status_code
+        finally:
+            print(f"    HTTP {status} attempt={attempt} offset={body.get('offset', 0)} "
+                  f"elapsed={time.monotonic() - start:.1f}s")
         if r.status_code in (200, 201):  # API answers 201 on success
             return r.json()
         if r.status_code == 429:  # shared throttle budget (see module docstring): wait for the window to reset
@@ -122,6 +133,7 @@ def fetch_rows(body: dict) -> tuple[list[dict], int, bool]:
         data = resp.get("data") or []
         total = int(resp.get("total") or len(data))
         single_page = offset == 0
+        print(f"    page offset={offset} rows={len(data)} total={total}")
         rows.extend(data)
         offset += len(data)
         if not data or offset >= total:
@@ -195,5 +207,7 @@ def get_raw(table: str, year: int, province: str | None = None, refresh: bool = 
     if reported != total:
         out["reportedTotal"] = reported
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    temp = p.with_suffix(".tmp")
+    temp.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    temp.replace(p)
     return out
