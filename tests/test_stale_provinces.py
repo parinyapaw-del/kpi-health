@@ -1,5 +1,8 @@
 """Partial update: a DSPM province whose API rows stay incomplete keeps its previous data; the rest is published."""
 import json
+import os
+import signal
+from threading import Event
 import tempfile
 import unittest
 from pathlib import Path
@@ -42,6 +45,50 @@ class StaleProvinces(unittest.TestCase):
         for p in provinces:
             self.api[p] = (rows(p, 3, value), 3)
         self.run_fetch(dspm.fetch_all, YEAR, provinces, True)
+
+    def test_deadline_interrupts_blocked_page_and_preserves_cache(self):
+        self.seed(["17", "21"])
+        before = dspm.cache_path(YEAR, "17").read_bytes()
+        previous = signal.getsignal(signal.SIGALRM)
+
+        def blocked(body):
+            if body["province"] == "17":
+                if "offset" in body:
+                    Event().wait(2)
+                    self.fail("deadline did not interrupt the request")
+                return {"data": rows("17", 1), "total": 3}
+            return self.post(body)
+
+        stale = []
+        with patch.object(api, "_post", side_effect=blocked), patch.object(dspm, "PROVINCE_SECONDS", 0.05):
+            dspm.fetch_provinces(YEAR, ["17", "21"], True, stale=stale, log=lambda _: None)
+        self.assertEqual(signal.getsignal(signal.SIGALRM), previous)
+        self.assertEqual(signal.getitimer(signal.ITIMER_REAL)[0], 0)
+        self.assertEqual(dspm.cache_path(YEAR, "17").read_bytes(), before)
+        self.assertEqual([s["province"] for s in stale], ["17"])
+        self.assertIn("exceeded", stale[0]["reason"])
+
+    def test_timeout_without_previous_data_is_hard(self):
+        with patch.object(api, "_post", side_effect=dspm.ProvinceTimeout("deadline")):
+            with self.assertRaisesRegex(dspm.ProvinceTimeout, "no previous data"):
+                dspm.fetch_provinces(YEAR, ["35"], True, stale=[])
+
+    def test_repair_restores_only_completed_provinces(self):
+        directory = self.root / "checkpoint"
+        self.seed(["17", "21", "35"])
+        self.api["17"] = rows("17", 3, 7), 3
+        self.api["21"] = rows("21", 1), 3
+        with patch.dict(os.environ, DSPM_CHECKPOINT=str(directory)):
+            self.run_fetch(dspm.fetch_provinces, YEAR, ["17", "21"], True, stale=[])
+            saved = directory / str(YEAR)
+            self.assertFalse((saved / "21.json").exists())
+            (saved / "35.json").write_text("{")
+            dspm.cache_path(YEAR, "17").unlink()
+            self.api["21"] = rows("21", 3), 3
+            with patch.object(api, "_post", side_effect=self.post) as post:
+                dspm.fetch_all(YEAR, ["17", "21", "35"], True, stale=[], log=lambda _: None)
+            self.assertEqual([c.args[0]["province"] for c in post.call_args_list], ["21", "35"])
+            self.assertEqual(dspm.load_cache(YEAR, "17")["rows"][0][3], 7)
 
     def test_drill_province_keeps_committed_cache(self):
         self.seed(["17", "21"])

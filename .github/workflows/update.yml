@@ -4,7 +4,7 @@
 #   + DSPM ทั้ง 77 จังหวัดของ currentYear (ระดับประเทศ/เขต) ~100 นาที
 # วันอาทิตย์ 07:17 ICT = รอบซ่อม: รันเหมือนวันเสาร์เฉพาะเมื่อรอบ schedule ล่าสุดก่อนหน้าไม่สำเร็จ (ล้ม/หมดเวลา) หรือผ่านบางส่วน (partial) มิฉะนั้นข้าม (job update ไม่รัน ไม่ยิง API)
 # ผ่าน -> commit "data: auto-update <วันที่>" + push (Cloudflare Pages deploy เอง) · ล้ม/หมดเวลา -> ไม่ commit + เปิด/คอมเมนต์ GitHub Issue
-# ผ่านบางส่วน (partial): จังหวัดที่ API ส่งแถวไม่ครบ total แม้ดึงซ้ำแล้ว (ไม่เกิน MAX_STALE=10 จังหวัด/ปี และมีข้อมูลชุดก่อน)
+# ผ่านบางส่วน (partial): จังหวัดที่ API หมดเวลาหรือส่งแถวไม่ครบแม้ดึงซ้ำแล้ว (ไม่เกิน MAX_STALE=10 จังหวัด/ปี และมีข้อมูลชุดก่อน)
 #   คงข้อมูลชุดก่อนของจังหวัดนั้น (pipeline_status.json "stale") -> commit จังหวัดอื่นตามปกติ ("(partial)") + คอมเมนต์ Issue ว่าจังหวัดไหนยังเป็นข้อมูลเก่า
 #
 # ปีงบใหม่ (spec §7.3, sites/angthong.json "autoYear": true):
@@ -48,6 +48,7 @@ jobs:
       national: ${{ steps.p.outputs.national }}
       skip: ${{ steps.p.outputs.skip }}
       today: ${{ steps.p.outputs.today }}
+      checkpoint: ${{ steps.p.outputs.checkpoint }}
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -58,9 +59,12 @@ jobs:
           N=false; SKIP=false
           if [ "${{ github.event_name }}" = "schedule" ]; then
             N=true
+            SOURCE_RUN="$GITHUB_RUN_ID"
             if [ "${{ github.event.schedule }}" = "17 0 * * 0" ]; then
               # รอบซ่อมวันอาทิตย์: ดูผลรอบ schedule ล่าสุดที่จบแล้ว (ปกติ = รอบเสาร์) — สำเร็จ = ข้ามรอบนี้
-              LAST=$(gh run list --workflow update.yml --event schedule --status completed --limit 1 --json conclusion --jq '.[0].conclusion // "none"' 2>/dev/null || echo unknown)
+              PREV=$(gh run list --workflow update.yml --event schedule --status completed --limit 1 \
+                --json conclusion,databaseId --jq '.[0] | [.conclusion // "none", .databaseId // "none"] | @tsv' || echo "unknown none")
+              read -r LAST SOURCE_RUN <<< "$PREV"
               echo "รอบ schedule ล่าสุด: $LAST"
               # รอบเสาร์ผ่านแบบ partial (commit ล่าสุดของ main ลงท้าย "(partial)") -> ไม่ข้าม ดึงจังหวัดที่ค้างใหม่
               HEAD_MSG=$(gh api "repos/$GH_REPO/commits/${{ github.ref_name }}" --jq '.commit.message' 2>/dev/null | head -n 1 || true)
@@ -74,6 +78,9 @@ jobs:
             fi
           fi
           if [ "${{ inputs.national }}" = "true" ]; then N=true; fi
+          if [ -n "${SOURCE_RUN:-}" ]; then
+            echo "checkpoint=dspm-v1-$(TZ=Asia/Bangkok date +%G-%V)-$SOURCE_RUN" >> "$GITHUB_OUTPUT"
+          fi
           echo "national=$N" >> "$GITHUB_OUTPUT"
           echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
           echo "today=$(TZ=Asia/Bangkok date +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
@@ -84,7 +91,7 @@ jobs:
     if: needs.plan.outputs.skip != 'true'
     runs-on: ubuntu-latest
     # รอบระดับประเทศ ~85–100 นาทีต่อปี (+ ปีใหม่) · รอบกดเองแบบ 8 จังหวัด ~10 นาที
-    timeout-minutes: ${{ needs.plan.outputs.national == 'true' && 150 || 40 }}
+    timeout-minutes: ${{ needs.plan.outputs.national == 'true' && 210 || 40 }}
     env:
       GH_TOKEN: ${{ github.token }}
       TZ: Asia/Bangkok
@@ -100,8 +107,20 @@ jobs:
 
       - run: python3 -m pip install -r scripts/requirements.txt
 
+      - name: Restore Saturday DSPM aggregates
+        if: github.event.schedule == '17 0 * * 0'
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: dspm-checkpoint/*/*.json
+          key: ${{ needs.plan.outputs.checkpoint }}
+
       - name: kpi.py update
         id: run
+        # Reserve time for checkpoint upload and issue reporting.
+        timeout-minutes: ${{ needs.plan.outputs.national == 'true' && 200 || 40 }}
+        env:
+          DSPM_CHECKPOINT: ${{ github.event_name == 'schedule' && 'dspm-checkpoint' || '' }}
         run: |
           set -o pipefail
           ARGS="update --site angthong --refresh"
@@ -114,6 +133,15 @@ jobs:
           fi
           echo "python3 -u scripts/kpi.py $ARGS"
           python3 -u scripts/kpi.py $ARGS 2>&1 | tee update.log
+
+      - name: Save completed DSPM aggregates for Sunday
+        if: always() && github.event.schedule == '17 0 * * 6' && hashFiles('dspm-checkpoint/*/*.json') != ''
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        timeout-minutes: 4
+        with:
+          path: dspm-checkpoint/*/*.json
+          key: ${{ needs.plan.outputs.checkpoint }}
 
       - name: commit + push (เมื่อมีข้อมูลใหม่)
         if: success()
@@ -175,14 +203,14 @@ jobs:
             STALE=$(python3 -c "import json; s=json.load(open('data/cache/pipeline_status.json')); print('\n'.join(f\"- ปีงบ {x['year']} จังหวัด {x['province']}: คงข้อมูลชุด fetchedAt {x['keptFetchedAt']} ({x['reason'][:160]})\" for x in s.get('stale') or []))" 2>/dev/null || true)
             if [ -n "$STALE" ]; then
               TITLE="อัปเดตข้อมูลล้มเหลว ${{ needs.plan.outputs.today }} (บางจังหวัด)"
-              BODY=$(printf 'Workflow run: %s/%s/actions/runs/%s (ผ่านบางส่วน)\n\ncommit ข้อมูลจังหวัดอื่นแล้ว แต่ MOPH API ส่งแถวไม่ครบ total แม้ดึงซ้ำ จังหวัดต่อไปนี้ยังเป็นข้อมูลชุดก่อน:\n%s\n\nรอบซ่อมวันอาทิตย์ / รอบถัดไปจะดึงใหม่เอง' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$STALE")
+              BODY=$(printf 'Workflow run: %s/%s/actions/runs/%s (ผ่านบางส่วน)\n\ncommit ข้อมูลจังหวัดอื่นแล้ว แต่ MOPH API หมดเวลาหรือส่งแถวไม่ครบแม้ดึงซ้ำ จังหวัดต่อไปนี้ยังเป็นข้อมูลชุดก่อน:\n%s\n\nรอบซ่อมวันอาทิตย์ / รอบถัดไปจะดึงใหม่เอง' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$STALE")
               pipeline_issue open "อัปเดตข้อมูลล้มเหลว" "$TITLE" "$BODY" comment
             fi
           else
             # ล้มเหลว (failure) หรือถูกยกเลิก/หมดเวลา (cancelled) -> 1 Issue เปิดค้างไว้, รอบต่อไปคอมเมนต์ต่อ
             TITLE="อัปเดตข้อมูลล้มเหลว ${{ needs.plan.outputs.today }}"
             if [ "${{ job.status }}" = "cancelled" ]; then
-              WHY="ถูกยกเลิก/หมดเวลา (timeout ${{ needs.plan.outputs.national == 'true' && 150 || 40 }} นาที)"
+              WHY="ถูกยกเลิก/หมดเวลา (timeout ${{ needs.plan.outputs.national == 'true' && 210 || 40 }} นาที)"
             else
               WHY="ล้มเหลว"
             fi

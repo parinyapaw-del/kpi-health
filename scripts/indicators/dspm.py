@@ -18,6 +18,10 @@ are listed as `overriddenUnits` of the district.
 from __future__ import annotations
 
 import json
+import os
+import shutil
+import signal
+from contextlib import contextmanager
 from pathlib import Path
 
 from ..loaders import moph_api
@@ -184,8 +188,55 @@ def cache_from_raw(raw: dict, log=print) -> dict:
     return payload
 
 
+PROVINCE_SECONDS = 480
+
+
+class ProvinceTimeout(moph_api.ApiError):
+    """The entire DSPM fetch, including retries and pagination, exceeded its budget."""
+
+
+@contextmanager
+def province_deadline():
+    # The Linux pipeline fetches sequentially on the main thread. A requests read
+    # timeout alone cannot interrupt a response that keeps trickling in.
+    def expired(*_):
+        raise ProvinceTimeout(f"DSPM fetch exceeded {PROVINCE_SECONDS}s")
+
+    previous = signal.signal(signal.SIGALRM, expired)
+    try:
+        signal.setitimer(signal.ITIMER_REAL, PROVINCE_SECONDS)
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def restore_checkpoint(source, year, province, log):
+    """Only reuse a completed aggregate from the matching Saturday cache."""
+    if not source.is_file():
+        return False
+    try:
+        c = json.loads(source.read_bytes())
+        if not (isinstance(c, dict) and c.get("schema") == 2 and c.get("table") == TABLE
+                and c.get("year") == year and c.get("province") == province
+                and c.get("fields") == sorted(raw_fields()) and c.get("fetchedAt") and c.get("asOf")
+                and c.get("rowFormat") == ["areacode6", "hospcode", "monthly", "<fields...>"]
+                and isinstance(c.get("rows"), list) and c["rows"] and len(c["rows"]) == c.get("rowCount")
+                and all(isinstance(r, list) and len(r) == len(c["fields"]) + 3 for r in c["rows"])):
+            raise ValueError("invalid DSPM aggregate")
+    except (ValueError, OSError) as exc:
+        log(f"    ignoring checkpoint {year}/{province}: {exc}")
+        return False
+    dest = cache_path(year, province)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, dest)
+    log(f"    resumed {year}/{province} from checkpoint ({c['fetchedAt']})")
+    return True
+
+
 def fetch_cache(year: int, province: str, refresh: bool, log=print) -> dict:
-    raw = moph_api.get_raw(TABLE, year, province, refresh=refresh, log=log)
+    with province_deadline():
+        raw = moph_api.get_raw(TABLE, year, province, refresh=refresh, log=log)
     return cache_from_raw(raw, log=log)
 
 
@@ -214,11 +265,12 @@ def kept_fetched_at(year: int, province: str):
 
 def fetch_provinces(year: int, provinces: list[str], refresh: bool, log=print, stale: list | None = None) -> list[str]:
     """Fetch (or rebuild from raw) the caches of `provinces`; returns provinces the API answered with 0 rows.
-    stale (a list): a province whose rows still differ from the API total after the refetches
+    stale (a list): a province that times out or still has incomplete rows after refetches
     (moph_api.IncompleteResult) keeps its previous data and is appended as {"year", "province", "reason",
     "keptFetchedAt"} instead of failing the whole run - only when previous data exists (else the error is raised).
     stale=None: every fetch error is raised."""
     empty = []
+    directory = os.getenv("DSPM_CHECKPOINT") if refresh else None
     for i, p in enumerate(provinces, 1):
         if not refresh and cache_path(year, p).exists():
             try:
@@ -227,18 +279,26 @@ def fetch_provinces(year: int, provinces: list[str], refresh: bool, log=print, s
             except RuntimeError:
                 pass                     # Phase 1 cache -> rebuild from raw (or API)
         log(f"  [{i}/{len(provinces)}] province {p}")
+        checkpoint = Path(directory) / str(year) / f"{p}.json" if directory else None
+        if checkpoint and restore_checkpoint(checkpoint, year, p, log):
+            continue
         try:
             fetch_cache(year, p, refresh, log=log)
+            if checkpoint:
+                checkpoint.parent.mkdir(parents=True, exist_ok=True)
+                temp = checkpoint.with_suffix(".tmp")
+                shutil.copyfile(cache_path(year, p), temp)
+                temp.replace(checkpoint)
         except moph_api.EmptyResult:
             log(f"    province {p}: API returned 0 rows -> empty")
             empty.append(p)
-        except moph_api.IncompleteResult as e:
+        except (moph_api.IncompleteResult, ProvinceTimeout) as e:
             kept = kept_fetched_at(year, p) if stale is not None else None
             if kept is None:
                 if stale is None:
                     raise
-                raise moph_api.IncompleteResult(f"{e}; province {p} has no previous data to keep") from None
-            log(f"    STALE province {p}: incomplete API data - previous data kept (fetchedAt {kept})")
+                raise type(e)(f"{e}; province {p} has no previous data to keep") from None
+            log(f"    STALE province {p}: {e} - previous data kept (fetchedAt {kept})")
             stale.append({"year": year, "province": p, "reason": str(e), "keptFetchedAt": kept})
     return empty
 
