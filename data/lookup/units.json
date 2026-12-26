@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "source": "https://opendata-service.moph.go.th/gis/v1/getgis/hoscode/{hoscode}",
- "fetchedAt": "2026-12-20T06:50:14+00:00",
+ "fetchedAt": "2026-12-26T07:56:44+00:00",
  "units": {
   "00993": {
    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลตลาดขวัญ",
@@ -5303,8 +5303,8 @@
    "areas": {
     "190402": 7
    },
-   "gisError": "GIS registry failed for 10809: GIS lookup 10809 failed after 4 attempts: ConnectTimeout: HTTPSConnectionPool(host='opendata-service.moph.go.th', port=443): Max retries exceeded with url: /gis/v1/getgis/hoscode/10809 (Caused by ConnectTimeoutError(<HTTPSConnection(host='opendata-service.moph.go.th', port=443) at 0x7fbb84e60e10>, 'Connection to opendata-service.moph.go.th timed out. (connect timeout=15)'))",
-   "gisFailedAt": "2026-12-20T06:50:14+00:00"
+   "gisError": "GIS registry failed for 10809: GIS lookup 10809 failed after 4 attempts: ConnectTimeout: HTTPSConnectionPool(host='opendata-service.moph.go.th', port=443): Max retries exceeded with url: /gis/v1/getgis/hoscode/10809 (Caused by ConnectTimeoutError(<HTTPSConnection(host='opendata-service.moph.go.th', port=443) at 0x7f18fa9e4e10>, 'Connection to opendata-service.moph.go.th timed out. (connect timeout=15)'))",
+   "gisFailedAt": "2026-12-26T07:56:44+00:00"
   },
   "11168": {
    "maxTargetArea": "120604",
@@ -5316,10 +5316,10 @@
   },
   "11237": {
    "maxTargetArea": "120402",
-   "target": 239,
+   "target": 241,
    "areas": {
-    "120402": 87,
-    "120407": 65,
+    "120402": 88,
+    "120407": 66,
     "120408": 87
    }
   },
@@ -5384,9 +5384,9 @@
   },
   "14414": {
    "maxTargetArea": "120104",
-   "target": 83,
+   "target": 79,
    "areas": {
-    "120104": 83
+    "120104": 79
    }
   },
   "14416": {
@@ -5410,9 +5410,9 @@
   },
   "14O3F": {
    "maxTargetArea": "150102",
-   "target": 62,
+   "target": 64,
    "areas": {
-    "150102": 45,
+    "150102": 47,
     "150108": 8,
     "150111": 9
    }
@@ -5426,9 +5426,9 @@
   },
   "15237": {
    "maxTargetArea": "120101",
-   "target": 176,
+   "target": 180,
    "areas": {
-    "120101": 176
+    "120101": 180
    }
   },
   "15238": {
@@ -5440,9 +5440,9 @@
   },
   "15240": {
    "maxTargetArea": "120105",
-   "target": 67,
+   "target": 66,
    "areas": {
-    "120105": 67
+    "120105": 66
    }
   },
   "15244": {
@@ -5548,9 +5548,9 @@
   },
   "23764": {
    "maxTargetArea": "120603",
-   "target": 148,
+   "target": 149,
    "areas": {
-    "120603": 148
+    "120603": 149
    }
   },
   "23813": {
@@ -5577,9 +5577,9 @@
   },
   "23917": {
    "maxTargetArea": "120402",
-   "target": 110,
+   "target": 120,
    "areas": {
-    "120402": 110
+    "120402": 120
    }
   },
   "23933": {
@@ -5666,8 +5666,8 @@
    "areas": {
     "170106": 35
    },
-   "gisError": "GIS registry failed for 31375: GIS lookup 31375 failed after 4 attempts: ConnectTimeout: HTTPSConnectionPool(host='opendata-service.moph.go.th', port=443): Max retries exceeded with url: /gis/v1/getgis/hoscode/31375 (Caused by ConnectTimeoutError(<HTTPSConnection(host='opendata-service.moph.go.th', port=443) at 0x7fbb85097b10>, 'Connection to opendata-service.moph.go.th timed out. (connect timeout=15)'))",
-   "gisFailedAt": "2026-12-20T06:50:14+00:00"
+   "gisError": "GIS registry failed for 31375: GIS lookup 31375 failed after 4 attempts: ConnectTimeout: HTTPSConnectionPool(host='opendata-service.moph.go.th', port=443): Max retries exceeded with url: /gis/v1/getgis/hoscode/31375 (Caused by ConnectTimeoutError(<HTTPSConnection(host='opendata-service.moph.go.th', port=443) at 0x7f18fac1bb10>, 'Connection to opendata-service.moph.go.th timed out. (connect timeout=15)'))",
+   "gisFailedAt": "2026-12-26T07:56:44+00:00"
   },
   "33160": {
    "maxTargetArea": "131000",
@@ -5735,9 +5735,9 @@
   },
   "41319": {
    "maxTargetArea": "130111",
-   "target": 826,
+   "target": 824,
    "areas": {
-    "130111": 810,
+    "130111": 808,
     "130112": 16
    }
   },
@@ -5792,31 +5792,31 @@
   },
   "41433": {
    "maxTargetArea": "120102",
-   "target": 168,
+   "target": 161,
    "areas": {
-    "120102": 115,
+    "120102": 110,
     "120103": 11,
-    "120104": 42
+    "120104": 40
    }
   },
   "41434": {
    "maxTargetArea": "120109",
-   "target": 401,
+   "target": 395,
    "areas": {
     "120109": 162,
-    "120110": 131,
-    "120607": 108
+    "120110": 128,
+    "120607": 105
    }
   },
   "41435": {
    "maxTargetArea": "120209",
-   "target": 281,
+   "target": 257,
    "areas": {
-    "120206": 37,
-    "120208": 98,
-    "120209": 109,
-    "120301": 13,
-    "120305": 24
+    "120206": 34,
+    "120208": 88,
+    "120209": 101,
+    "120301": 12,
+    "120305": 22
    }
   },
   "41438": {
@@ -5828,11 +5828,11 @@
   },
   "41439": {
    "maxTargetArea": "130602",
-   "target": 856,
+   "target": 858,
    "areas": {
     "130302": 13,
-    "130601": 256,
-    "130602": 587
+    "130601": 257,
+    "130602": 588
    }
   },
   "41524": {
@@ -5851,9 +5851,9 @@
   },
   "41605": {
    "maxTargetArea": "130304",
-   "target": 150,
+   "target": 151,
    "areas": {
-    "130304": 150
+    "130304": 151
    }
   },
   "41609": {
@@ -5879,9 +5879,9 @@
   },
   "41612": {
    "maxTargetArea": "120207",
-   "target": 115,
+   "target": 116,
    "areas": {
-    "120207": 115
+    "120207": 116
    }
   },
   "41613": {
@@ -5927,26 +5927,26 @@
   },
   "41626": {
    "maxTargetArea": "120408",
-   "target": 376,
+   "target": 339,
    "areas": {
     "120401": 5,
-    "120408": 371
+    "120408": 334
    }
   },
   "41627": {
    "maxTargetArea": "120402",
-   "target": 864,
+   "target": 856,
    "areas": {
-    "120402": 457,
+    "120402": 456,
     "120404": 11,
-    "120405": 47,
+    "120405": 44,
     "120406": 12,
-    "120407": 63,
+    "120407": 62,
     "120408": 7,
-    "120501": 218,
-    "120502": 2,
+    "120501": 217,
+    "120502": 1,
     "120503": 5,
-    "120505": 9,
+    "120505": 8,
     "120506": 28,
     "120507": 5
    }
@@ -5995,26 +5995,26 @@
   },
   "42041": {
    "maxTargetArea": "130203",
-   "target": 555,
+   "target": 549,
    "areas": {
-    "130202": 42,
-    "130203": 513
+    "130202": 40,
+    "130203": 509
    }
   },
   "42239": {
    "maxTargetArea": "130601",
-   "target": 179,
+   "target": 178,
    "areas": {
     "130114": 55,
     "130301": 32,
-    "130601": 92
+    "130601": 91
    }
   },
   "42288": {
    "maxTargetArea": "140616",
-   "target": 157,
+   "target": 143,
    "areas": {
-    "140616": 157
+    "140616": 143
    }
   },
   "42952": {
